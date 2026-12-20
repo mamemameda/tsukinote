@@ -2280,41 +2280,43 @@
         return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
       }
 
-      async function registerPushAndSendTest() {
-        try {
-          if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-            showToast('このブラウザはプッシュ通知に未対応です');
-            return;
-          }
-          const permission = await Notification.requestPermission();
-          if (permission !== 'granted') {
-            showToast('通知が許可されませんでした');
-            return;
-          }
-          await navigator.serviceWorker.register('./sw.js');
-          const registration = await navigator.serviceWorker.ready;
-          const subscription = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-          });
-          const res = await fetch(PUSH_WORKER_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              subscription,
-              title: 'TsukiNote',
-              body: 'テスト通知が届きました！',
-            }),
-          });
-          if (res.ok) {
-            showToast('テスト通知を送信しました');
-          } else {
-            showToast(`送信失敗 (${res.status})`);
-          }
-        } catch (err) {
-          showToast('エラー: ' + err.message);
-        }
+async function registerPushAndSendTest() {
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        alert('このブラウザはプッシュ通知に未対応です');
+        return;
       }
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        alert('通知が許可されませんでした');
+        return;
+      }
+      await navigator.serviceWorker.register('./sw.js');
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      });
+      const res = await fetch(PUSH_WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subscription,
+          title: 'TsukiNote',
+          body: 'テスト通知が届きました！',
+        }),
+      });
+      if (res.ok) {
+        alert('テスト通知を送信しました（200 OK）');
+      } else {
+        const text = await res.text().catch(() => '');
+        alert(`送信失敗 (${res.status}): ${text}`);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('エラー: ' + err.message);
+    }
+  }
 
       // 設定画面の下部にテスト通知ボタンを自動追加
       window.addEventListener('DOMContentLoaded', () => {
