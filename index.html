@@ -1209,7 +1209,8 @@ async function syncPushSchedule() {
       });
       document.getElementById('notifyPeriodEnabled').addEventListener('change', syncNotifyBoxDisabled);
       document.getElementById('notifyPmsEnabled').addEventListener('change', syncNotifyBoxDisabled);
-      document.getElementById('btnSaveNotifySettings').addEventListener('click', () => { readNotifyInputsIntoState(); showToast('通知設定を保存しました'); });
+      document.getElementById('btnSaveNotifySettings').addEventListener('click', () => { readNotifyInputsIntoState(); showToast('通知設定を保存しました');syncPushSchedule();
+                                                                                       });
       document.getElementById('btnAddItem').addEventListener('click', () => {
         const label = document.getElementById('newItemLabel').value.trim();
         if (!label) return showToast('項目名を入力してください');
