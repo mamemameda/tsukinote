@@ -1064,6 +1064,89 @@
           alert('エラー: ' + err.message);
         }
       }
+      function getOrCreateDeviceId() {
+  const key = 'tsukinote_device_id';
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
+
+function buildScheduledNotifications() {
+  const ps = getSortedPeriods();
+  if (!ps.length) return [];
+  const todayStr = getTodayStr();
+  const cycleLen = getCycleLen();
+  const lastStart = ps[ps.length - 1].startDate;
+  const future = [];
+  for (let k = 1; future.length < 3 && k <= 24; k++) {
+    const cand = addDays(lastStart, cycleLen * k);
+    if (diffDays(todayStr, cand) >= -1) future.push(cand);
+  }
+
+  const jobs = [];
+  future.forEach((pStart, idx) => {
+    [['pms', state.notify.pms], ['period', state.notify.period]].forEach(([tag, cfg]) => {
+      if (!cfg.enabled) return;
+      const d = addDays(pStart, -cfg.daysBefore);
+      if (diffDays(todayStr, d) < 0) return;
+      const sendAt = new Date(`${d}T${cfg.time || '09:00'}:00+09:00`).toISOString();
+      jobs.push({
+        id: `${tag}-${idx + 1}-${d}`,
+        sendAt,
+        title: cfg.title,
+        body: cfg.body,
+        url: 'https://mamemameda.github.io/tsukinote/'
+      });
+    });
+  });
+  return jobs;
+}
+
+async function syncPushSchedule() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      return showToast('このブラウザはWeb Pushに未対応です');
+    }
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      return showToast('通知が許可されていません');
+    }
+    const jobs = buildScheduledNotifications();
+    if (!jobs.length) {
+      return showToast('先に生理期間を登録してください');
+    }
+
+    await navigator.serviceWorker.register('./sw.js');
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+    });
+
+    const res = await fetch(`${PUSH_WORKER_URL}/schedule`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        deviceId: getOrCreateDeviceId(),
+        subscription,
+        jobs,
+      }),
+    });
+
+    if (res.ok) {
+      showToast(`自動通知を予約しました（${jobs.length}件）`);
+    } else {
+      const text = await res.text().catch(() => '');
+      alert(`予約失敗 (${res.status}): ${text}`);
+    }
+  } catch (err) {
+    console.error(err);
+    alert('予約エラー: ' + err.message);
+  }
+}
 
       document.getElementById('themeToggleBtn').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
       document.querySelectorAll('[data-set-theme]').forEach(b => b.addEventListener('click', () => applyTheme(b.getAttribute('data-set-theme'))));
