@@ -2134,15 +2134,15 @@
       document.getElementById('btnSavePeriodModal').addEventListener('click', () => {
         const s = document.getElementById('pmStartDate').value;
         const e = document.getElementById('pmEndDate').value || s;
-        if (!s) return showToast('開始日を選んでください');
+        if (!s) return alert('開始日を選んでください');
         const endDate = e < s ? s : e;
         if (editingPeriodId) {
           const target = state.periods.find(x => x.id === editingPeriodId);
           if (target) { target.startDate = s; target.endDate = endDate; }
-          showToast('生理期間を更新しました');
+          alert('生理期間を更新しました');
         } else {
           state.periods.push({ id: 'p_' + Date.now(), startDate: s, endDate });
-          showToast(`${fmtMD(s)}〜${fmtMD(endDate)} を登録しました`);
+          alert(`${fmtMD(s)}〜${fmtMD(endDate)} を登録しました`);
         }
         saveState();
         document.getElementById('periodModal').classList.remove('open');
@@ -2155,7 +2155,7 @@
         saveState();
         document.getElementById('periodModal').classList.remove('open');
         renderAll();
-        showToast('生理期間を削除しました');
+        alert('生理期間を削除しました');
       });
 
       document.getElementById('dayModalPeriodBtn').addEventListener('click', () => {
@@ -2183,7 +2183,7 @@
         state.settings.pmsDays = Math.max(1, Math.min(14, Number(document.getElementById('inputPmsDays').value) || 7));
         saveState();
         renderAll();
-        showToast('基本設定を保存しました');
+        alert('基本設定を保存しました');
       });
 
       document.getElementById('notifyPeriodEnabled').addEventListener('change', syncNotifyBoxDisabled);
@@ -2191,17 +2191,17 @@
 
       document.getElementById('btnSaveNotifySettings').addEventListener('click', () => {
         readNotifyInputsIntoState();
-        showToast('通知設定を保存しました');
+        alert('通知設定を保存しました');
       });
 
       document.getElementById('btnAddItem').addEventListener('click', () => {
         const label = document.getElementById('newItemLabel').value.trim();
-        if (!label) return showToast('項目名を入力してください');
+        if (!label) return alert('項目名を入力してください');
         state.items.push({ id: 'it_' + Date.now(), label, icon: document.getElementById('newItemIcon').value, fixed: false });
         document.getElementById('newItemLabel').value = '';
         saveState();
         renderAll();
-        showToast('項目を追加しました');
+        alert('項目を追加しました');
       });
 
       document.getElementById('btnSaveTexts').addEventListener('click', () => {
@@ -2211,14 +2211,14 @@
         });
         saveState();
         renderAll();
-        showToast('メッセージを保存しました');
+        alert('メッセージを保存しました');
       });
 
       document.getElementById('btnResetTexts').addEventListener('click', () => {
         state.texts = JSON.parse(JSON.stringify(DEFAULT_TEXTS));
         saveState();
         renderAll();
-        showToast('初期値に戻しました');
+        alert('初期値に戻しました');
       });
 
       document.getElementById('btnExportIcs').addEventListener('click', exportIcs);
@@ -2231,7 +2231,7 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        showToast('JSONを書き出しました');
+        alert('JSONを書き出しました');
       });
 
       document.getElementById('btnImportJsonTrigger').addEventListener('click', () => document.getElementById('importJsonInput').click());
@@ -2255,9 +2255,9 @@
             saveState();
             applyTheme(state.theme);
             renderAll();
-            showToast('バックアップを復元しました');
+            alert('バックアップを復元しました');
           } catch (err) {
-            showToast('読み込みに失敗しました');
+            alert('読み込みに失敗しました');
           }
         };
         r.readAsText(file);
