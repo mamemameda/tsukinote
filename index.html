@@ -2269,6 +2269,66 @@
       renderAll();
       scrollArcToDate(selectedDate, false);
     })();
+    /* ===== Web Push（Cloudflare Workers 連携） ===== */
+      const PUSH_WORKER_URL = 'https://tsukinote-push-worker.tsukinote.workers.dev';
+      const VAPID_PUBLIC_KEY = '<BFGUIsu-4nMN2K1XRQ711j1fllmYFG0uchtou72GmUSTj42ehMJ8jYq6VhclCGqFjho1BAzpTr8C8N4RlvW0TrI>';
+
+      function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = atob(base64);
+        return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
+      }
+
+      async function registerPushAndSendTest() {
+        try {
+          if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+            showToast('このブラウザはプッシュ通知に未対応です');
+            return;
+          }
+          const permission = await Notification.requestPermission();
+          if (permission !== 'granted') {
+            showToast('通知が許可されませんでした');
+            return;
+          }
+          const registration = await navigator.serviceWorker.ready;
+          const subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+          });
+          const res = await fetch(PUSH_WORKER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              subscription,
+              title: 'TsukiNote',
+              body: 'テスト通知が届きました！',
+            }),
+          });
+          if (res.ok) {
+            showToast('テスト通知を送信しました');
+          } else {
+            showToast(`送信失敗 (${res.status})`);
+          }
+        } catch (err) {
+          showToast('エラー: ' + err.message);
+        }
+      }
+
+      // 設定画面の下部にテスト通知ボタンを自動追加
+      window.addEventListener('DOMContentLoaded', () => {
+        const settingsView = document.getElementById('view-settings');
+        if (!settingsView) return;
+        const card = document.createElement('section');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-title">プッシュ通知テスト（Web Push）</div>
+          <button type="button" class="btn btn-primary" id="btnTestWebPush">テスト通知を送る</button>
+          <div class="helper">通知を許可すると、Cloudflare Workers 経由でこの端末にテスト通知が届きます。</div>
+        `;
+        settingsView.appendChild(card);
+        document.getElementById('btnTestWebPush').addEventListener('click', registerPushAndSendTest);
+      });
   </script>
 </body>
 </html>
